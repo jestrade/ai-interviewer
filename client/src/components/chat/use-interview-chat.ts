@@ -1,8 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useToast } from "@/hooks/use-toast";
 import { INTERVIEW_END_CODE } from "@/lib/constants";
-import { useAvatarSpeech } from "@/components/avatar/avatar-context";
-import { toEmotion } from "@/components/avatar/emotions";
+import { interruptSpeech, speakText } from "@/lib";
 import { useInterviewApi } from "@/services/api";
 import { notifyError } from "@/services/sentry";
 import { Message } from "./types";
@@ -20,7 +19,6 @@ const createMessage = (role: Message["role"], content: string): Message => ({
 export const useInterviewChat = () => {
   const { toast } = useToast();
   const { sendMessage } = useInterviewApi();
-  const { say, stop } = useAvatarSpeech();
   const [messages, setMessages] = useState<Message[]>([]);
   const [isWaiting, setIsWaiting] = useState(false);
   const [isEnded, setIsEnded] = useState(false);
@@ -29,7 +27,7 @@ export const useInterviewChat = () => {
   const ask = useCallback(
     async (text: string) => {
       setIsWaiting(true);
-      stop();
+      interruptSpeech();
       try {
         const result = await sendMessage.mutateAsync(text);
 
@@ -44,7 +42,7 @@ export const useInterviewChat = () => {
 
         if (result.text) {
           setMessages((prev) => [...prev, createMessage("assistant", result.text)]);
-          say(result.text, toEmotion(result.emotion));
+          speakText(result.text);
         }
       } catch (error) {
         notifyError("Error sending message:" + error);
@@ -58,7 +56,7 @@ export const useInterviewChat = () => {
       }
     },
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [sendMessage.mutateAsync, toast, say, stop]
+    [sendMessage.mutateAsync, toast]
   );
 
   const send = useCallback(
@@ -75,8 +73,8 @@ export const useInterviewChat = () => {
     if (started.current) return;
     started.current = true;
     ask(INITIAL_MESSAGE);
-    return stop;
-  }, [ask, stop]);
+    return interruptSpeech;
+  }, [ask]);
 
   return { messages, isWaiting, isEnded, send };
 };
