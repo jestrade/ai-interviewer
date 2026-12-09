@@ -44,7 +44,7 @@ export const ChatInput = ({
         {!microphone.isEnabled && (
           <div className="bg-muted/50 border border-border/50 rounded-lg p-3 flex items-center gap-3">
             <Mic className="w-5 h-5 text-muted-foreground" />
-            <p className="text-sm text-muted-foreground flex-1">
+            <p className="text-base text-muted-foreground flex-1">
               Enable your microphone to use voice responses
             </p>
             <Button

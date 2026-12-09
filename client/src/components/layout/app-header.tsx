@@ -27,12 +27,12 @@ export const AppHeader = ({
 
         <div className="flex items-center justify-end gap-3">
           {showTimer && (
-            <span className="text-sm font-mono text-muted-foreground bg-muted px-2 py-1 rounded">
+            <span className="text-base font-mono text-muted-foreground bg-muted px-2 py-1 rounded">
               {formatClock(elapsed)}
             </span>
           )}
 
-          <span className="text-sm text-muted-foreground italic">
+          <span className="text-base text-muted-foreground italic">
             <span className="hidden md:inline font-serif">Hello, </span>
             {user.name}
           </span>

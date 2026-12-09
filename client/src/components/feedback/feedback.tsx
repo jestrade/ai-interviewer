@@ -101,7 +101,7 @@ const Feedback = () => {
           {items.map((item, index) => (
             <Fragment key={index}>
               {item.dimension && item.dimension !== items[index - 1]?.dimension && (
-                <h2 className="pt-2 text-sm font-semibold uppercase tracking-wide text-muted-foreground">
+                <h2 className="pt-2 text-base font-semibold uppercase tracking-wide text-muted-foreground">
                   {item.dimension}
                 </h2>
               )}
@@ -112,7 +112,7 @@ const Feedback = () => {
                   {index + 1}. {item.question}
                 </CardTitle>
               </CardHeader>
-              <CardContent className="space-y-4 text-sm">
+              <CardContent className="space-y-4 text-base">
                 <div>
                   <p className="font-medium text-muted-foreground mb-1">Your answer</p>
                   <p>{item.answer}</p>

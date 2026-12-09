@@ -18,7 +18,7 @@ const GROUP_ICONS: Record<string, LucideIcon> = {
 };
 
 export const RoleSelect = ({ onChange }: { onChange: (role: string) => void }) => (
-  <div className="text-sm text-muted-foreground text-center mb-2 p-4">
+  <div className="text-base text-muted-foreground text-center mb-2 p-4">
     <label id="role-label" className="flex items-center justify-center gap-2 font-bold">
       <Briefcase className="w-4 h-4" aria-hidden="true" />
       Select the role you are applying for

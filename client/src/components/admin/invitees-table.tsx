@@ -57,7 +57,7 @@ export const InviteesTable = ({
   onRevoke: (email: string) => void;
 }) => {
   if (!invitees.length) {
-    return <p className="text-sm text-muted-foreground py-8 text-center">No invitations yet.</p>;
+    return <p className="text-base text-muted-foreground py-8 text-center">No invitations yet.</p>;
   }
 
   return (

@@ -40,10 +40,10 @@ export const MessageBubble = ({ message, user }: { message: Message; user: User 
                 <Lightbulb className="h-3.5 w-3.5" aria-hidden="true" />
                 Feedback on your answer
               </p>
-              <p className="whitespace-pre-line text-sm leading-relaxed">{message.feedback}</p>
+              <p className="whitespace-pre-line text-base leading-relaxed">{message.feedback}</p>
             </div>
           )}
-          <p className="text-sm leading-relaxed">{message.content}</p>
+          <p className="text-base leading-relaxed">{message.content}</p>
         </div>
         <span className="text-xs text-muted-foreground mt-1 px-1">
           {message.timestamp.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}

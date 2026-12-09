@@ -73,7 +73,7 @@ const Admin = () => {
               {list.isPending ? (
                 <Loader2 className="w-6 h-6 animate-spin mx-auto my-8 text-primary" />
               ) : list.isError ? (
-                <p className="text-sm text-destructive py-8 text-center">Could not load the invitations.</p>
+                <p className="text-base text-destructive py-8 text-center">Could not load the invitations.</p>
               ) : (
                 <InviteesTable invitees={list.data} onRevoke={revoke.mutate} />
               )}

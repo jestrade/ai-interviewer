@@ -22,7 +22,7 @@ const AdminLogin = () => {
             Invite people, revoke access and follow how each person is practicing.
           </p>
         </div>
-        <p className="text-sm text-[hsl(204_12%_70%)]">Restricted area</p>
+        <p className="text-base text-[hsl(204_12%_70%)]">Restricted area</p>
       </aside>
 
       <main className="relative flex items-center justify-center p-6">
