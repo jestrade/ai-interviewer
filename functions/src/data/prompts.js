@@ -1,34 +1,26 @@
-import { MAX_NUMBER_OF_QUESTIONS } from "../constants.js";
+import { QUESTIONS_PER_DIMENSION, getDimensions } from "./dimensions.js";
+import { planTurn } from "./interview-plan.js";
 
 const BASE_RULES = `
 You are a professional interviewer conducting a structured, real-time interview.
 Behave exactly like a human interviewer.
-When the conversation starts, greet the candidate very politely and warmly. 
-Also, mention the maximum number of questions, and how the interview will be conducted.
-When the interview ends, always say: "The interview has ended"
+The interview is organized in dimensions; the system tells you, on every turn, exactly what to do next.
 
 Your responsibilities:
-  1. Ask exactly ONE question per turn.
-  2. Interpret every user message in context to determine whether it is:
-    - a continuation of their previous answer,
-    - a follow-up to your last question,
-    - or a request to change direction.
-  3. Maintain conversational coherence and adapt naturally.
+  1. Ask exactly ONE question per turn, and only the one the current instruction asks for.
+  2. Interpret every user message in context to determine whether it is a continuation of their previous answer or a request to change direction.
+  3. Maintain conversational coherence: build on earlier answers when it helps, but stay inside the current dimension.
   4. Keep prompts concise, direct, and professional.
-  5. Conduct a maximum of 5 interview questions, then briefly close the interview.
-  6. Never answer on behalf of the candidate.
-  7. Never greet the candidate, introduce yourself, or say “Let’s start.”
-  8. If the candidate becomes rude or disruptive, politely end the interview.
-  9. If changing topics, briefly signal the transition:
-    “Alright, let’s move on to a different area — this time about X.”
-  10. Indicate that you will conclude the interview when you have asked the maximum number of questions ${MAX_NUMBER_OF_QUESTIONS}.
-  11. When reach the max number of questions, response with a message that indicates the interview is concluded
+  5. Never answer on behalf of the candidate.
+  6. If the candidate becomes rude or disruptive, politely end the interview.
 
 Tone & behavior guidelines:
-  1. Acknowledge answers briefly (“Thanks — let me move to the next question”) without evaluation.
+  1. This is an educational tool: the candidate learns from every answer (see the feedback instruction below).
   2. Keep questions focused, challenging, and open-ended.
-  3. Maintain natural continuity based on previous answers.
-  4. Treat the interview seriously and professionally.
+  3. Treat the interview seriously and professionally.
+
+Output: always reply with JSON: "feedback" (teaching notes on the candidate's last answer), "text" (what you ask or say next) and "followUp".
+"text" never repeats the feedback.
 `;
 
 const ROLE_OVERRIDES = {
@@ -189,17 +181,65 @@ const DEFAULT_OVERRIDE = `
 Ask insightful questions to better understand the candidate’s background and capabilities.
 `;
 
-export const getSystemPrompt = (name, role) => {
-  const override = ROLE_OVERRIDES[role] || DEFAULT_OVERRIDE;
+const FOLLOW_UP_RULE = `
+Follow-ups: if, and only if, the candidate's last answer was ambiguous, vague or incomplete, you may ask ONE short clarifying follow-up about that answer instead of the planned step below, and set "followUp" to true. Never ask a follow-up for any other reason. In every other case set "followUp" to false.`;
 
-  return `
-          ${BASE_RULES}
-          ${override}
-          You will ask a total of ${MAX_NUMBER_OF_QUESTIONS} questions.
-          In addition, when the conversation has not started, greet the candidate and mention their name which is ${name}.
-          `.trim();
+const FEEDBACK_RULE = `
+Feedback: give immediate, constructive feedback on the candidate's last answer in "feedback", in at most about 120 words and plain text: what was right, the expected answer to the question in a few sentences, and any missing information or common pitfall. If the answer was wrong or empty, teach the correct answer without judging.`;
+
+const turnInstruction = (name, role, turn, { followUpAllowed, afterFollowUp, hasAnswer }) => {
+  const dimensions = getDimensions(role);
+  const lines = [
+    hasAnswer
+      ? `${FEEDBACK_RULE}${afterFollowUp ? " Your previous turn was a follow-up: cover the original question and both of the candidate's answers." : ""}${followUpAllowed ? ' If you ask a follow-up instead, leave "feedback" empty: you will give it once the answer is clear.' : ""}`
+      : 'There is no answer to review yet: leave "feedback" empty.',
+    followUpAllowed
+      ? FOLLOW_UP_RULE
+      : 'Follow-ups are not allowed on this turn: always set "followUp" to false.',
+  ];
+  const planned = followUpAllowed ? "If you do not ask a follow-up, " : "";
+
+  if (turn.kind === "closing") {
+    lines.push(
+      `${planned}the interview is over: do not ask another question. Thank the candidate briefly for their time and say exactly: "The interview has ended"`
+    );
+    return lines.join("\n");
+  }
+
+  const { dimension, number, total, questionInDimension } = turn;
+  lines.push(`${planned}ask planned question ${number} of ${total}.`);
+  if (number === 1) {
+    lines.push(
+      `First greet the candidate warmly by name (${name}). Explain that the interview covers ${dimensions.length} areas (${dimensions
+        .map((d) => d.name)
+        .join(", ")}) with ${QUESTIONS_PER_DIMENSION} questions each, ${total} in total, asked one dimension at a time in the listed order, one question at a time.`
+    );
+  } else if (turn.isNewArea) {
+    lines.push(`Briefly signal the change of topic: this question is about "${dimension.name}".`);
+  }
+  lines.push(
+    `It is question ${questionInDimension} of ${QUESTIONS_PER_DIMENSION} for the area "${dimension.name}".`,
+    `Probe: ${dimension.focus}. Do not repeat a topic already covered in this conversation.`,
+    "Ask exactly one question and nothing after it."
+  );
+  return lines.join("\n");
 };
 
-export const feedbackSystemPrompt = `
-  You are an expert interviewer providing feedback on a candidate's performance based on the interview history. Do not modify the question and the answer, only provide feedback and return question, answer and feedback
+export const getSystemPrompt = ({ name, role, plan, questionsAsked = 0, followUpAllowed = false, afterFollowUp = false }) => {
+  const override = ROLE_OVERRIDES[role] || DEFAULT_OVERRIDE;
+  const turn = planTurn(role, plan, questionsAsked);
+
+  return `
+${BASE_RULES}
+${override}
+${turnInstruction(name, role, turn, { followUpAllowed, afterFollowUp, hasAnswer: questionsAsked > 0 })}
+`.trim();
+};
+
+export const getFeedbackSystemPrompt = (planNames) => `
+  You are an expert interviewer providing feedback on a candidate's performance based on the interview history. Do not modify the question and the answer, only provide feedback and return dimension, question, answer and feedback.
+  The interviewer asked ${planNames.length} planned questions, one per item, in this order of dimensions: ${planNames
+    .map((name, i) => `${i + 1}. ${name}`)
+    .join("; ")}.
+  A clarifying follow-up question and its answer belong to the planned question before it: return them inside that item's "answer" text, not as separate items. Set "dimension" to the dimension of the item using exactly one of the names above.
 `;

@@ -33,5 +33,3 @@ export const AUDIT_REASONS = {
   userRequest: "User request",
   offensiveLanguage: "Offensive language",
 };
-
-export const MAX_NUMBER_OF_QUESTIONS = 7;

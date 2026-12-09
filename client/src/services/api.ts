@@ -17,6 +17,17 @@ export interface Invitee {
   roles: { role: string; count: number }[];
 }
 
+export interface InterviewProgress {
+  dimension: string;
+  dimensions: string[];
+  dimensionIndex: number;
+  questionCounts: number[];
+  questionInDimension: number;
+  questionsPerDimension: number;
+  number: number;
+  total: number;
+}
+
 interface ApiResponse {
   success?: boolean;
   allowed?: boolean;
@@ -28,7 +39,9 @@ interface ApiResponse {
   sessionId?: string;
   text?: string;
   code?: string | null;
-  feedback?: { question: string; answer: string; feedback: string }[];
+  answerFeedback?: string;
+  progress?: InterviewProgress | null;
+  feedback?: { dimension?: string; question: string; answer: string; feedback: string }[];
 }
 
 const call = async (name: string, data?: object): Promise<ApiResponse> => {

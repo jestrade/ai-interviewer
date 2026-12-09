@@ -5,6 +5,8 @@ import {
   INTERVIEW_STATUS,
 } from "../constants.js";
 import { SESSION_TTL_MS } from "../config.js";
+import { getDimensions } from "../data/dimensions.js";
+import { createQuestionPlan } from "../data/interview-plan.js";
 
 const sessions = () => getFirestore().collection(COLLECTIONS.sessions);
 const expiry = () => new Date(Date.now() + SESSION_TTL_MS);
@@ -22,7 +24,9 @@ export class InterviewSessionService {
       role,
       interviewHistory: [],
       interviewStatus: INTERVIEW_STATUS.IN_PROGRESS,
-      numberOfQuestions: 0,
+      questionPlan: createQuestionPlan(role),
+      questionsAsked: 0,
+      lastWasFollowUp: false,
       createdAt: new Date().toISOString(),
       expiresAt: expiry(),
     });
@@ -60,6 +64,7 @@ export class InterviewSessionService {
     return this.updateSession(sessionId, {
       interviewStatus: INTERVIEW_STATUS.ENDED,
       interviewHistoryForFeedback: session.interviewHistory,
+      feedbackPlan: (session.questionPlan ?? []).map((index) => getDimensions(session.role)[index].name),
       interviewHistory: [],
       role: null,
     });

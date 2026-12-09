@@ -13,6 +13,7 @@ import {
   generateFeedback,
   generateInterviewReply,
 } from "./services/interview-service.js";
+import { createQuestionPlan, planTurn, toProgress } from "./data/interview-plan.js";
 import Sessions from "./services/session-service.js";
 import { requireAccess, requireAdmin, identify, normalizeEmail } from "./access.js";
 import { invite, listInvitees, revoke } from "./services/invitation-service.js";
@@ -84,7 +85,7 @@ export const createUserHandler = wrap("createUser", async ({ name }, request) =>
 });
 
 export const sendMessage = wrap("sendMessage", async ({ sessionId, message, audio }, request) => {
-  const { email } = await requireAccess(request);
+  const { email, name } = await requireAccess(request);
   const session = await loadSession(sessionId, email);
 
   const blocked = sessionBlocker(session);
@@ -112,10 +113,21 @@ export const sendMessage = wrap("sendMessage", async ({ sessionId, message, audi
     parts: [{ text: userText }],
   });
 
-  const replyText = await generateInterviewReply({
+  const questionsAsked = session.questionsAsked ?? 0;
+  // Sessions created before question plans existed get one on their first turn.
+  const plan = session.questionPlan ?? createQuestionPlan(session.role);
+  if (!session.questionPlan) await Sessions.updateSession(sessionId, { questionPlan: plan });
+  const turn = planTurn(session.role, plan, questionsAsked);
+  const followUpAllowed = turn.followUpAllowed !== false && questionsAsked > 0 && !session.lastWasFollowUp;
+
+  const { feedback, text: replyText, followUp } = await generateInterviewReply({
     history: withUserTurn.interviewHistory,
-    name: session.name,
+    name,
     role: session.role,
+    plan,
+    questionsAsked,
+    followUpAllowed,
+    afterFollowUp: Boolean(session.lastWasFollowUp),
     audio,
   });
 
@@ -123,9 +135,16 @@ export const sendMessage = wrap("sendMessage", async ({ sessionId, message, audi
     role: "model",
     parts: [{ text: replyText }],
   });
+  // A follow-up never counts: each dimension keeps exactly its planned questions.
+  const newQuestionsAsked = !followUp && turn.kind === "question" ? questionsAsked + 1 : questionsAsked;
+  await Sessions.updateSession(sessionId, {
+    questionsAsked: newQuestionsAsked,
+    lastWasFollowUp: followUp,
+  });
 
   let code = null;
-  if (END_INTERVIEW_RESPONSES.some((item) => replyText.includes(item))) {
+  // The closing turn always ends the interview, even if the model words it differently.
+  if ((turn.kind === "closing" && !followUp) || END_INTERVIEW_RESPONSES.some((item) => replyText.includes(item))) {
     await createAuditRecord({
       action: "end",
       reason: AUDIT_REASONS.ai,
@@ -136,7 +155,7 @@ export const sendMessage = wrap("sendMessage", async ({ sessionId, message, audi
     code = CODES.END_INTERVIEW;
   }
 
-  return { text: replyText, code };
+  return { text: replyText, answerFeedback: feedback, code, progress: toProgress(session.role, plan, newQuestionsAsked) };
 });
 
 export const endInterview = wrap("endInterview", async ({ sessionId }, request) => {
@@ -155,7 +174,10 @@ export const endInterview = wrap("endInterview", async ({ sessionId }, request) 
 export const getFeedback = wrap("getFeedback", async ({ sessionId }, request) => {
   const { email } = await requireAccess(request);
   const session = await loadSession(sessionId, email);
-  const feedback = await generateFeedback(session.interviewHistoryForFeedback ?? []);
+  const feedback = await generateFeedback(
+    session.interviewHistoryForFeedback ?? [],
+    session.feedbackPlan ?? []
+  );
   await createAuditRecord({
     action: "feedback",
     reason: AUDIT_REASONS.userRequest,

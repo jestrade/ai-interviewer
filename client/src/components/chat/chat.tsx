@@ -10,7 +10,7 @@ import { useInterviewChat } from "./use-interview-chat";
 const Chat = ({ onEnded }: { onEnded?: () => void }) => {
   const { user } = useAuth();
   const navigate = useNavigate();
-  const { messages, isWaiting, isEnded, isSpeaking, send } = useInterviewChat();
+  const { messages, isWaiting, isEnded, isSpeaking, progress, send } = useInterviewChat();
 
   useEffect(() => {
     if (isEnded) onEnded?.();
@@ -20,7 +20,7 @@ const Chat = ({ onEnded }: { onEnded?: () => void }) => {
 
   return (
     <>
-      <ChatHeader role={user.role} isSpeaking={isSpeaking} />
+      <ChatHeader isSpeaking={isSpeaking} progress={progress} isEnded={isEnded} />
       <MessageList messages={messages} isTyping={isWaiting} user={user} />
       {isEnded ? (
         <InterviewEndedPanel onShowFeedback={() => navigate("/feedback")} />

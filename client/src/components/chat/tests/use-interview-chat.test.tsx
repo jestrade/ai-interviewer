@@ -33,6 +33,15 @@ describe("useInterviewChat", () => {
     expect(speakText).toHaveBeenCalledWith("Hello!", expect.any(Object));
   });
 
+  it("keeps the feedback with the next question and reads both aloud", async () => {
+    mutateAsync.mockResolvedValue({ text: "Next question?", answerFeedback: "Expected: X.", code: null });
+    const { result } = renderHook(() => useInterviewChat());
+
+    await waitFor(() => expect(result.current.messages).toHaveLength(1));
+    expect(result.current.messages[0]).toMatchObject({ content: "Next question?", feedback: "Expected: X." });
+    expect(speakText).toHaveBeenCalledWith("Expected: X. Next question?", expect.any(Object));
+  });
+
   it("appends the user message and the reply on send", async () => {
     mutateAsync.mockResolvedValueOnce({ text: "Hi", code: null });
     const { result } = renderHook(() => useInterviewChat());

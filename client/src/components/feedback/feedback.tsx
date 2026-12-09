@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { Fragment, useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { ArrowLeft, Lightbulb, Loader2, MessageCircleQuestion } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -10,6 +10,7 @@ import { notifyError } from "@/services/sentry";
 
 /** One answered question, as returned by the `getFeedback` function. */
 interface FeedbackItem {
+  dimension?: string;
   question: string;
   answer: string;
   feedback: string;
@@ -98,7 +99,13 @@ const Feedback = () => {
       <div className="flex-1 overflow-y-auto">
         <div className="max-w-5xl mx-auto px-4 py-6 space-y-6">
           {items.map((item, index) => (
-            <Card key={index} className="shadow-soft border-border/50">
+            <Fragment key={index}>
+              {item.dimension && item.dimension !== items[index - 1]?.dimension && (
+                <h2 className="pt-2 text-sm font-semibold uppercase tracking-wide text-muted-foreground">
+                  {item.dimension}
+                </h2>
+              )}
+            <Card className="shadow-soft border-border/50">
               <CardHeader>
                 <CardTitle className="text-base flex items-start gap-2">
                   <MessageCircleQuestion className="w-5 h-5 mt-0.5 shrink-0 text-secondary" aria-hidden="true" />
@@ -119,6 +126,7 @@ const Feedback = () => {
                 </div>
               </CardContent>
             </Card>
+            </Fragment>
           ))}
         </div>
       </div>

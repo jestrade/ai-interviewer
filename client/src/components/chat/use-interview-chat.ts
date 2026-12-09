@@ -2,16 +2,17 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { useToast } from "@/hooks/use-toast";
 import { INTERVIEW_END_CODE } from "@/lib/constants";
 import { interruptSpeech, speakText } from "@/lib";
-import { useInterviewApi } from "@/services/api";
+import { InterviewProgress, useInterviewApi } from "@/services/api";
 import { notifyError } from "@/services/sentry";
 import { Message } from "./types";
 
 const INITIAL_MESSAGE = "Start conversation";
 
-const createMessage = (role: Message["role"], content: string): Message => ({
+const createMessage = (role: Message["role"], content: string, feedback?: string): Message => ({
   id: crypto.randomUUID(),
   role,
   content,
+  feedback: feedback || undefined,
   timestamp: new Date(),
 });
 
@@ -23,6 +24,7 @@ export const useInterviewChat = () => {
   const [isWaiting, setIsWaiting] = useState(false);
   const [isEnded, setIsEnded] = useState(false);
   const [isSpeaking, setIsSpeaking] = useState(false);
+  const [progress, setProgress] = useState<InterviewProgress | null>(null);
   const started = useRef(false);
 
   const ask = useCallback(
@@ -41,9 +43,13 @@ export const useInterviewChat = () => {
           });
         }
 
+        // The closing turn has no progress: keep the last one so the areas stay visible.
+        if (result.progress) setProgress(result.progress);
+
         if (result.text) {
-          setMessages((prev) => [...prev, createMessage("assistant", result.text)]);
-          speakText(result.text, {
+          setMessages((prev) => [...prev, createMessage("assistant", result.text, result.answerFeedback)]);
+          // Read the feedback first, then the next question.
+          speakText([result.answerFeedback, result.text].filter(Boolean).join(" "), {
             onStart: () => setIsSpeaking(true),
             onEnd: () => setIsSpeaking(false),
           });
@@ -80,5 +86,5 @@ export const useInterviewChat = () => {
     return interruptSpeech;
   }, [ask]);
 
-  return { messages, isWaiting, isEnded, isSpeaking, send };
+  return { messages, isWaiting, isEnded, isSpeaking, progress, send };
 };
