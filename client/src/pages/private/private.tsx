@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { AppHeader } from "@/components/layout/app-header";
 import Chat from "@/components/chat/chat";
@@ -9,6 +10,7 @@ const Private = () => {
   const { user, logOut } = useAuth();
   const navigate = useNavigate();
   const { endInterview } = useInterviewApi();
+  const [isEnded, setIsEnded] = useState(false);
 
   const handleSignOut = async () => {
     try {
@@ -27,10 +29,11 @@ const Private = () => {
     <div className="flex flex-col h-screen bg-gradient-subtle">
       <AppHeader
         user={user}
+        showTimer={!isEnded}
         onSignOut={handleSignOut}
         onAdmin={user.isAdmin ? () => navigate("/admin") : undefined}
       />
-      <Chat />
+      <Chat onEnded={() => setIsEnded(true)} />
     </div>
   );
 };

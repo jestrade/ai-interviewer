@@ -8,10 +8,12 @@ import { ThemeToggle } from "@/components/theme/theme-toggle";
 
 export const AppHeader = ({
   user,
+  showTimer = true,
   onSignOut,
   onAdmin,
 }: {
   user: User;
+  showTimer?: boolean;
   onSignOut: () => void;
   onAdmin?: () => void;
 }) => {
@@ -21,17 +23,14 @@ export const AppHeader = ({
     <header className="bg-card border-b border-border/50">
       <div className="max-w-5xl mx-auto px-4 py-4 flex items-center justify-between">
         <div className="flex items-center gap-3">
-          <BrandMark />
-          <div>
-            <h1 className="text-lg font-semibold text-foreground">AI Interviewer</h1>
-            <p className="text-xs text-muted-foreground">Practice your interview skills</p>
-          </div>
         </div>
 
         <div className="flex items-center justify-end gap-3">
-          <span className="text-sm font-mono text-muted-foreground bg-muted px-2 py-1 rounded">
-            {formatClock(elapsed)}
-          </span>
+          {showTimer && (
+            <span className="text-sm font-mono text-muted-foreground bg-muted px-2 py-1 rounded">
+              {formatClock(elapsed)}
+            </span>
+          )}
 
           <span className="text-sm text-muted-foreground italic">
             <span className="hidden md:inline font-serif">Hello, </span>

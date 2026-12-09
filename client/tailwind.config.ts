@@ -95,6 +95,14 @@ export default {
             transform: "translateY(0)",
           },
         },
+        "glow-pulse": {
+          "0%, 100%": {
+            boxShadow: "0 0 24px 4px hsl(var(--primary) / 0.45), 0 0 64px 12px hsl(var(--primary) / 0.25)",
+          },
+          "50%": {
+            boxShadow: "0 0 40px 10px hsl(var(--primary) / 0.7), 0 0 110px 28px hsl(var(--primary) / 0.4)",
+          },
+        },
         "slide-up": {
           from: {
             transform: "translateY(100%)",
@@ -108,6 +116,7 @@ export default {
         "accordion-down": "accordion-down 0.2s ease-out",
         "accordion-up": "accordion-up 0.2s ease-out",
         "fade-in": "fade-in 0.5s ease-out",
+        "glow-pulse": "glow-pulse 1.4s ease-in-out infinite",
         "slide-up": "slide-up 0.3s ease-out",
       },
       backgroundImage: {

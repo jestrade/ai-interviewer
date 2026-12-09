@@ -30,7 +30,7 @@ describe("useInterviewChat", () => {
 
     await waitFor(() => expect(result.current.messages).toHaveLength(1));
     expect(result.current.messages[0]).toMatchObject({ role: "assistant", content: "Hello!" });
-    expect(speakText).toHaveBeenCalledWith("Hello!");
+    expect(speakText).toHaveBeenCalledWith("Hello!", expect.any(Object));
   });
 
   it("appends the user message and the reply on send", async () => {

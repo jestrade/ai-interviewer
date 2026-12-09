@@ -22,6 +22,7 @@ export const useInterviewChat = () => {
   const [messages, setMessages] = useState<Message[]>([]);
   const [isWaiting, setIsWaiting] = useState(false);
   const [isEnded, setIsEnded] = useState(false);
+  const [isSpeaking, setIsSpeaking] = useState(false);
   const started = useRef(false);
 
   const ask = useCallback(
@@ -42,7 +43,10 @@ export const useInterviewChat = () => {
 
         if (result.text) {
           setMessages((prev) => [...prev, createMessage("assistant", result.text)]);
-          speakText(result.text);
+          speakText(result.text, {
+            onStart: () => setIsSpeaking(true),
+            onEnd: () => setIsSpeaking(false),
+          });
         }
       } catch (error) {
         notifyError("Error sending message:" + error);
@@ -76,5 +80,5 @@ export const useInterviewChat = () => {
     return interruptSpeech;
   }, [ask]);
 
-  return { messages, isWaiting, isEnded, send };
+  return { messages, isWaiting, isEnded, isSpeaking, send };
 };
