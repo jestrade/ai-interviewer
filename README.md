@@ -1,6 +1,6 @@
 # AI Interviewer
 
-A professional interview simulation platform that uses AI to conduct interactive interviews. A React/TypeScript frontend talks to **Firebase Cloud Functions** that call Google's Gemini model to ask role-specific questions, adapt to the candidate's answers and produce feedback at the end.
+A professional interview simulation platform that uses AI to conduct interactive interviews. A React/TypeScript frontend talks to **Firebase Cloud Functions** that call an LLM (Google Gemini by default, or a model served by Ollama) to ask role-specific questions, adapt to the candidate's answers and produce feedback at the end.
 
 Live app: https://ai-interviewer-1d892.web.app
 
@@ -136,9 +136,21 @@ Functions (`functions/.env`):
 | Variable | Description |
 | --- | --- |
 | `ADMIN_EMAIL` | The admin account (default `jesuestrada@gmail.com`) |
+| `LLM_PROVIDER` | `gemini` (default) or `ollama` |
 | `GEMINI_MODEL` | Gemini model name (default `gemini-2.5-flash`) |
+| `OLLAMA_BASE_URL` | Ollama server URL (default `http://localhost:11434`) |
+| `OLLAMA_MODEL` | Ollama model name (default `llama3.1`) |
 | `OFFENSIVE_KEYWORDS` | Comma-separated words that end the interview |
 | `GEMINI_API_KEY` | **Secret** – set with `firebase functions:secrets:set` |
+
+#### Using Ollama instead of Gemini
+
+Set `LLM_PROVIDER=ollama` in the functions env file and make sure the model is pulled (`ollama pull llama3.1`). Replies use Ollama's structured outputs (a JSON schema in `format`), which need Ollama 0.5 or newer.
+
+- With the emulators, set it in `functions/.env.demo-ai-interviewer`; the default `OLLAMA_BASE_URL` reaches Ollama on your machine.
+- Deployed functions cannot reach `localhost`, so `OLLAMA_BASE_URL` must point to an Ollama server reachable from Google Cloud.
+- Ollama takes text only. Typed and dictated answers work; raw audio sent to `sendMessage` is rejected.
+- The functions still declare the `GEMINI_API_KEY` secret, so it must exist for a deploy (any value works when Ollama is selected); with the emulators, keep `functions/.secret.local` with any value too.
 
 Client (`client/.env`): `VITE_FIREBASE_API_KEY`, `VITE_FIREBASE_AUTH_DOMAIN`, `VITE_FIREBASE_PROJECT_ID`, `VITE_FIREBASE_STORAGE_BUCKET`, `VITE_FIREBASE_MESSAGING_SENDER_ID`, `VITE_FIREBASE_APP_ID`, `VITE_FIREBASE_MEASUREMENT_ID`, and optionally `VITE_SENTRY_DSN`.
 
