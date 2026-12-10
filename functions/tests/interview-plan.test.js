@@ -53,6 +53,11 @@ describe("planTurn", () => {
     expect(planTurn(role, plan, 20)).toEqual({ kind: "closing", total: 20 });
   });
 
+  it("opens with a welcome turn until the candidate is ready", () => {
+    expect(planTurn(role, plan, 0, { started: false })).toEqual({ kind: "welcome", total: 20, followUpAllowed: false });
+    expect(planTurn(role, plan, 0, { started: true }).kind).toBe("question");
+  });
+
   it("allows follow-ups only after the first question", () => {
     expect(planTurn(role, plan, 0).followUpAllowed).toBe(false);
     expect(planTurn(role, plan, 1).followUpAllowed).toBe(true);
@@ -70,12 +75,21 @@ describe("getSystemPrompt", () => {
   const role = "senior-software-engineer";
   const plan = createQuestionPlan(role);
 
-  it("greets and lists the areas on the first question", () => {
-    const prompt = getSystemPrompt({ name: "Ana", role, plan, questionsAsked: 0 });
+  it("greets, lists the areas and only checks readiness on the welcome turn", () => {
+    const prompt = getSystemPrompt({ name: "Ana", role, plan, questionsAsked: 0, started: false });
     expect(prompt).toContain("Ana");
     expect(prompt).toContain("System design");
-    expect(prompt).toContain("planned question 1 of 20");
+    expect(prompt).toContain("Are you ready to start?");
+    expect(prompt).toContain("Do not ask any interview question yet");
+    expect(prompt).not.toContain("planned question 1 of 20");
     expect(prompt).toContain("Follow-ups are not allowed");
+  });
+
+  it("starts the first question once the candidate has replied", () => {
+    const prompt = getSystemPrompt({ name: "Ana", role, plan, questionsAsked: 0, started: true });
+    expect(prompt).toContain("planned question 1 of 20");
+    expect(prompt).toContain("replied to your readiness check");
+    expect(prompt).not.toContain("Are you ready to start?");
   });
 
   it("offers a follow-up only when allowed", () => {

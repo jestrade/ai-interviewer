@@ -26,6 +26,7 @@ export class InterviewSessionService {
       interviewStatus: INTERVIEW_STATUS.IN_PROGRESS,
       questionPlan: createQuestionPlan(role),
       questionsAsked: 0,
+      started: false,
       lastWasFollowUp: false,
       createdAt: new Date().toISOString(),
       expiresAt: expiry(),

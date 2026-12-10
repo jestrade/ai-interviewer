@@ -35,9 +35,9 @@ const llm = () => createLlmClient(getLlmSettings());
  * `history` already contains the latest user turn; `audio` is optional base64 webm.
  * Returns `{ feedback, text, followUp }`.
  */
-export async function generateInterviewReply({ history, name, role, plan, questionsAsked, followUpAllowed, afterFollowUp, audio }) {
+export async function generateInterviewReply({ history, name, role, plan, questionsAsked, started, followUpAllowed, afterFollowUp, audio }) {
   const { feedback, text, followUp } = await llm().generateJson({
-    system: getSystemPrompt({ name, role, plan, questionsAsked, followUpAllowed, afterFollowUp }),
+    system: getSystemPrompt({ name, role, plan, questionsAsked, started, followUpAllowed, afterFollowUp }),
     text: JSON.stringify(history),
     audio,
     schema: replySchema,

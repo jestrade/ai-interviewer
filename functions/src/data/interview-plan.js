@@ -16,13 +16,17 @@ const countsAfter = (plan, dimensionCount, asked) => {
 };
 
 /**
- * Pure state of the interview: what to ask next, given how many planned
- * questions were already asked. The server decides this, so the model cannot
- * skip a dimension or ask more than its share. Follow-ups never advance it.
+ * Pure state of the interview: what to ask next, given whether the candidate
+ * has confirmed they are ready (`started`) and how many planned questions were
+ * already asked. The server decides this, so the model cannot skip a dimension
+ * or ask more than its share. Follow-ups never advance it.
  */
-export const planTurn = (role, plan, questionsAsked = 0) => {
+export const planTurn = (role, plan, questionsAsked = 0, { started = true } = {}) => {
   const dimensions = getDimensions(role);
   const total = plan.length;
+
+  // The opening turn only welcomes the candidate and asks whether they are ready.
+  if (!started) return { kind: "welcome", total, followUpAllowed: false };
 
   if (questionsAsked >= total) return { kind: "closing", total };
 

@@ -188,7 +188,6 @@ const FEEDBACK_RULE = `
 Feedback: give immediate, constructive feedback on the candidate's last answer in "feedback", in at most about 120 words and plain text: what was right, the expected answer to the question in a few sentences, and any missing information or common pitfall. If the answer was wrong or empty, teach the correct answer without judging.`;
 
 const turnInstruction = (name, role, turn, { followUpAllowed, afterFollowUp, hasAnswer }) => {
-  const dimensions = getDimensions(role);
   const lines = [
     hasAnswer
       ? `${FEEDBACK_RULE}${afterFollowUp ? " Your previous turn was a follow-up: cover the original question and both of the candidate's answers." : ""}${followUpAllowed ? ' If you ask a follow-up instead, leave "feedback" empty: you will give it once the answer is clear.' : ""}`
@@ -199,6 +198,17 @@ const turnInstruction = (name, role, turn, { followUpAllowed, afterFollowUp, has
   ];
   const planned = followUpAllowed ? "If you do not ask a follow-up, " : "";
 
+  if (turn.kind === "welcome") {
+    const dimensions = getDimensions(role);
+    lines.push(
+      `This is the opening turn. Greet the candidate warmly by name (${name}). Explain that the interview covers ${dimensions.length} areas (${dimensions
+        .map((d) => d.name)
+        .join(", ")}) with ${QUESTIONS_PER_DIMENSION} questions each, ${turn.total} in total, asked one dimension at a time in the listed order, one question at a time.`,
+      'Do not ask any interview question yet. End with a short readiness check such as "Are you ready to start?" and nothing after it.'
+    );
+    return lines.join("\n");
+  }
+
   if (turn.kind === "closing") {
     lines.push(
       `${planned}the interview is over: do not ask another question. Thank the candidate briefly for their time and say exactly: "The interview has ended"`
@@ -207,13 +217,10 @@ const turnInstruction = (name, role, turn, { followUpAllowed, afterFollowUp, has
   }
 
   const { dimension, number, total, questionInDimension } = turn;
+  const dimensions = getDimensions(role);
   lines.push(`${planned}ask planned question ${number} of ${total}.`);
   if (number === 1) {
-    lines.push(
-      `First greet the candidate warmly by name (${name}). Explain that the interview covers ${dimensions.length} areas (${dimensions
-        .map((d) => d.name)
-        .join(", ")}) with ${QUESTIONS_PER_DIMENSION} questions each, ${total} in total, asked one dimension at a time in the listed order, one question at a time.`
-    );
+    lines.push("The candidate has just replied to your readiness check: acknowledge it in a few words, then start.");
   } else if (turn.isNewArea) {
     lines.push(`Briefly signal the change of topic: this question is about "${dimension.name}".`);
   }
@@ -225,9 +232,9 @@ const turnInstruction = (name, role, turn, { followUpAllowed, afterFollowUp, has
   return lines.join("\n");
 };
 
-export const getSystemPrompt = ({ name, role, plan, questionsAsked = 0, followUpAllowed = false, afterFollowUp = false }) => {
+export const getSystemPrompt = ({ name, role, plan, questionsAsked = 0, started = true, followUpAllowed = false, afterFollowUp = false }) => {
   const override = ROLE_OVERRIDES[role] || DEFAULT_OVERRIDE;
-  const turn = planTurn(role, plan, questionsAsked);
+  const turn = planTurn(role, plan, questionsAsked, { started });
 
   return `
 ${BASE_RULES}

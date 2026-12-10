@@ -117,7 +117,9 @@ export const sendMessage = wrap("sendMessage", async ({ sessionId, message, audi
   // Sessions created before question plans existed get one on their first turn.
   const plan = session.questionPlan ?? createQuestionPlan(session.role);
   if (!session.questionPlan) await Sessions.updateSession(sessionId, { questionPlan: plan });
-  const turn = planTurn(session.role, plan, questionsAsked);
+  // Sessions created before the readiness check count as started once a question was asked.
+  const started = session.started ?? questionsAsked > 0;
+  const turn = planTurn(session.role, plan, questionsAsked, { started });
   const followUpAllowed = turn.followUpAllowed !== false && questionsAsked > 0 && !session.lastWasFollowUp;
 
   const { feedback, text: replyText, followUp } = await generateInterviewReply({
@@ -126,6 +128,7 @@ export const sendMessage = wrap("sendMessage", async ({ sessionId, message, audi
     role: session.role,
     plan,
     questionsAsked,
+    started,
     followUpAllowed,
     afterFollowUp: Boolean(session.lastWasFollowUp),
     audio,
@@ -140,6 +143,8 @@ export const sendMessage = wrap("sendMessage", async ({ sessionId, message, audi
   await Sessions.updateSession(sessionId, {
     questionsAsked: newQuestionsAsked,
     lastWasFollowUp: followUp,
+    // Whatever the candidate says after the welcome starts the questions.
+    started: true,
   });
 
   let code = null;
