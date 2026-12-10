@@ -1,3 +1,9 @@
+/**
+ * Interviews run in English: voice input is recognized as English and the
+ * interviewer speaks English, whatever language the browser is set to.
+ */
+export const INTERVIEW_LANGUAGE = "en-US";
+
 export interface RoleGroup {
   id: string;
   label: string;

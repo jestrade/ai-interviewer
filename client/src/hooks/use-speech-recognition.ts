@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { notifyError } from "@/services/sentry";
+import { INTERVIEW_LANGUAGE } from "@/lib/constants";
 
 interface RecognitionResultEvent {
   results: ArrayLike<ArrayLike<{ transcript: string }>>;
@@ -41,7 +42,7 @@ export const useSpeechRecognition = (
     const Ctor = getRecognitionConstructor();
     if (Ctor) {
       const recognition = new Ctor();
-      recognition.lang = "en-US";
+      recognition.lang = INTERVIEW_LANGUAGE;
       recognition.interimResults = false;
       recognition.continuous = true;
       recognition.onresult = (event) => {
