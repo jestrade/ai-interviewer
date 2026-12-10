@@ -1,10 +1,45 @@
 const isSupported = () => typeof window !== "undefined" && "speechSynthesis" in window;
 
+const MUTED_KEY = "speech_muted";
+
+const readStoredMuted = () => {
+  try {
+    return localStorage.getItem(MUTED_KEY) === "true";
+  } catch {
+    return false;
+  }
+};
+
+let muted = readStoredMuted();
+const listeners = new Set<() => void>();
+
+export const isSpeechMuted = () => muted;
+
+/** Mutes or unmutes the interviewer's voice; muting also stops any speech in progress. */
+export const setSpeechMuted = (value: boolean) => {
+  if (value === muted) return;
+  muted = value;
+  try {
+    localStorage.setItem(MUTED_KEY, String(value));
+  } catch {
+    // Storage unavailable (private mode): the setting lasts for this page only.
+  }
+  if (value) interruptSpeech();
+  listeners.forEach((listener) => listener());
+};
+
+export const subscribeToSpeechMuted = (listener: () => void) => {
+  listeners.add(listener);
+  return () => {
+    listeners.delete(listener);
+  };
+};
+
 type SpeechHandlers = { onStart?: () => void; onEnd?: () => void };
 
-/** Reads `text` aloud, cancelling any speech already in progress. */
+/** Reads `text` aloud, cancelling any speech already in progress. Does nothing while muted. */
 export const speakText = (text: string, { onStart, onEnd }: SpeechHandlers = {}) => {
-  if (!text?.trim() || !isSupported()) return;
+  if (muted || !text?.trim() || !isSupported()) return;
 
   window.speechSynthesis.cancel();
 
@@ -18,6 +53,6 @@ export const speakText = (text: string, { onStart, onEnd }: SpeechHandlers = {})
   window.speechSynthesis.speak(utterance);
 };
 
-export const interruptSpeech = () => {
+export function interruptSpeech() {
   if (isSupported()) window.speechSynthesis.cancel();
-};
+}

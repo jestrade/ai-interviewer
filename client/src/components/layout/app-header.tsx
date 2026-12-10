@@ -3,8 +3,8 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { User } from "@/contexts/auth/types";
 import { formatClock, useElapsedTimer } from "@/hooks/use-elapsed-timer";
-import { BrandMark } from "@/components/brand/brand-mark";
 import { ThemeToggle } from "@/components/theme/theme-toggle";
+import { MuteToggle } from "@/components/audio/mute-toggle";
 
 export const AppHeader = ({
   user,
@@ -44,6 +44,7 @@ export const AppHeader = ({
             </AvatarFallback>
           </Avatar>
 
+          <MuteToggle />
           <ThemeToggle />
 
           {onAdmin && (
