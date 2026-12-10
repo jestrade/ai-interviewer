@@ -2,8 +2,6 @@
 
 A professional interview simulation platform that uses AI to conduct interactive interviews. A React/TypeScript frontend talks to **Firebase Cloud Functions** that call an LLM (Google Gemini by default, or a model served by Ollama) to ask role-specific questions, adapt to the candidate's answers and produce feedback at the end.
 
-Live app: https://ai-interviewer-1d892.web.app
-
 ## Features
 
 - 🎤 Voice (Web Speech API) and text interviews, with text-to-speech for the interviewer
