@@ -12,6 +12,22 @@ A professional interview simulation platform that uses AI to conduct interactive
 - 🎨 [Flat UI](https://designmodo.github.io/Flat-UI/)-inspired design with **light and dark mode** (follows the system, switchable from every page)
 - 📱 Responsive interface
 
+## Screenshots
+
+An interview in progress: the interviewer comments on the last answer, then asks the next question. The chips track the areas covered for the role.
+
+![Interview chat with answer feedback and progress by area](docs/screenshots/interview.png)
+
+| Sign in (light) | Sign in (dark) |
+| --- | --- |
+| ![Sign-in page in light mode](docs/screenshots/login-light.png) | ![Sign-in page in dark mode](docs/screenshots/login-dark.png) |
+
+The admin console lists invited users with their status, last access, attempts and the roles they practiced.
+
+![Admin console with the invite form and invited users](docs/screenshots/admin.png)
+
+The screenshots use sample data.
+
 ## Architecture
 
 ```
