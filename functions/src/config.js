@@ -1,7 +1,9 @@
-import { defineSecret, defineString } from "firebase-functions/params";
+import { defineInt, defineSecret, defineString } from "firebase-functions/params";
 
 export const GEMINI_API_KEY = defineSecret("GEMINI_API_KEY");
 const GEMINI_MODEL = defineString("GEMINI_MODEL", { default: "gemini-2.5-flash" });
+// Thinking tokens are billed as output; 0 turns thinking off (not allowed on 2.5 Pro).
+const GEMINI_THINKING_BUDGET = defineInt("GEMINI_THINKING_BUDGET", { default: 0 });
 const OFFENSIVE_KEYWORDS = defineString("OFFENSIVE_KEYWORDS", { default: "" });
 
 export const REGION = "us-central1";
@@ -16,7 +18,14 @@ const OLLAMA_MODEL = defineString("OLLAMA_MODEL", { default: "llama3.1" });
 export const getLlmSettings = () => {
   const provider = LLM_PROVIDER.value().trim().toLowerCase();
   if (provider === "gemini") {
-    return { provider, gemini: { apiKey: GEMINI_API_KEY.value(), model: GEMINI_MODEL.value() } };
+    return {
+      provider,
+      gemini: {
+        apiKey: GEMINI_API_KEY.value(),
+        model: GEMINI_MODEL.value(),
+        thinkingBudget: GEMINI_THINKING_BUDGET.value(),
+      },
+    };
   }
   if (provider === "ollama") {
     return { provider, ollama: { baseUrl: OLLAMA_BASE_URL.value(), model: OLLAMA_MODEL.value() } };

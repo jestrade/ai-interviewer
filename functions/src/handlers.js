@@ -9,6 +9,7 @@ import {
 } from "./constants.js";
 import { getOffensiveKeywords } from "./config.js";
 import { createAuditRecord } from "./services/audit-service.js";
+import { recordLlmUsage } from "./services/usage-service.js";
 import {
   generateFeedback,
   generateInterviewReply,
@@ -122,7 +123,7 @@ export const sendMessage = wrap("sendMessage", async ({ sessionId, message, audi
   const turn = planTurn(session.role, plan, questionsAsked, { started });
   const followUpAllowed = turn.followUpAllowed !== false && questionsAsked > 0 && !session.lastWasFollowUp;
 
-  const { feedback, text: replyText, followUp } = await generateInterviewReply({
+  const { feedback, text: replyText, followUp, usage } = await generateInterviewReply({
     history: withUserTurn.interviewHistory,
     name,
     role: session.role,
@@ -133,6 +134,7 @@ export const sendMessage = wrap("sendMessage", async ({ sessionId, message, audi
     afterFollowUp: Boolean(session.lastWasFollowUp),
     audio,
   });
+  await recordLlmUsage({ sessionId, email, role: session.role, operation: "reply", usage });
 
   await Sessions.addToHistory(sessionId, {
     role: "model",
@@ -179,10 +181,11 @@ export const endInterview = wrap("endInterview", async ({ sessionId }, request) 
 export const getFeedback = wrap("getFeedback", async ({ sessionId }, request) => {
   const { email } = await requireAccess(request);
   const session = await loadSession(sessionId, email);
-  const feedback = await generateFeedback(
+  const { feedback, usage } = await generateFeedback(
     session.interviewHistoryForFeedback ?? [],
     session.feedbackPlan ?? []
   );
+  await recordLlmUsage({ sessionId, email, operation: "feedback", usage });
   await createAuditRecord({
     action: "feedback",
     reason: AUDIT_REASONS.userRequest,

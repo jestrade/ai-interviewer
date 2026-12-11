@@ -152,10 +152,15 @@ Functions (`functions/.env`):
 | `ADMIN_EMAIL` | The admin account (default `jesuestrada@gmail.com`) |
 | `LLM_PROVIDER` | `gemini` (default) or `ollama` |
 | `GEMINI_MODEL` | Gemini model name (default `gemini-2.5-flash`) |
+| `GEMINI_THINKING_BUDGET` | Max thinking tokens per Gemini call, billed as output (default `0`, thinking off; 2.5 Pro needs a value above 0) |
 | `OLLAMA_BASE_URL` | Ollama server URL (default `http://localhost:11434`) |
 | `OLLAMA_MODEL` | Ollama model name (default `llama3.1`) |
 | `OFFENSIVE_KEYWORDS` | Comma-separated words that end the interview |
 | `GEMINI_API_KEY` | **Secret** – set with `firebase functions:secrets:set` |
+
+Every LLM call adds its tokens to `llmUsage/{sessionId}` in Firestore (calls, input, output and thinking tokens, overall and per operation: `reply`, `feedback`) and logs them as `llm usage` in Cloud Logging. Unlike sessions, these documents do not expire, so the cost per interview can be measured from them.
+
+Gemini calls that fail with a transient error (429, 500, 503, 504 or a network failure) are retried up to 4 times, waiting about 1, 2 and 4 seconds, before the error reaches the user. Each retry is logged as `LLM call failed, retrying`.
 
 #### Using Ollama instead of Gemini
 

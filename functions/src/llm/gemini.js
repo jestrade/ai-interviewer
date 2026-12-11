@@ -12,21 +12,33 @@ export const toGeminiSchema = (schema) => {
   );
 };
 
-/** LLM client backed by the Gemini API. Accepts optional base64 webm audio. */
-export const createGeminiClient = ({ apiKey, model }) => ({
+/** Maps Gemini's `usageMetadata` to the provider-neutral usage shape. */
+export const toUsage = (model, metadata = {}) => ({
+  model,
+  inputTokens: metadata.promptTokenCount ?? 0,
+  outputTokens: metadata.candidatesTokenCount ?? 0,
+  thinkingTokens: metadata.thoughtsTokenCount ?? 0,
+});
+
+/**
+ * LLM client backed by the Gemini API. Accepts optional base64 webm audio.
+ * `thinkingBudget` caps the billed thinking tokens per call (0 turns thinking off).
+ */
+export const createGeminiClient = ({ apiKey, model, thinkingBudget = 0, genAI }) => ({
   async generateJson({ system, text, audio, schema }) {
     const parts = [{ text }];
     if (audio) parts.push({ inlineData: { mimeType: "audio/webm", data: audio } });
 
-    const result = await new GoogleGenAI({ apiKey }).models.generateContent({
+    const result = await (genAI ?? new GoogleGenAI({ apiKey })).models.generateContent({
       model,
       contents: [{ role: "user", parts }],
       config: {
         systemInstruction: system,
         responseMimeType: "application/json",
         responseSchema: toGeminiSchema(schema),
+        thinkingConfig: { thinkingBudget },
       },
     });
-    return JSON.parse(result.text);
+    return { data: JSON.parse(result.text), usage: toUsage(model, result.usageMetadata) };
   },
 });

@@ -33,25 +33,28 @@ const llm = () => createLlmClient(getLlmSettings());
 
 /**
  * `history` already contains the latest user turn; `audio` is optional base64 webm.
- * Returns `{ feedback, text, followUp }`.
+ * Returns `{ feedback, text, followUp, usage }`.
  */
 export async function generateInterviewReply({ history, name, role, plan, questionsAsked, started, followUpAllowed, afterFollowUp, audio }) {
-  const { feedback, text, followUp } = await llm().generateJson({
+  const { data, usage } = await llm().generateJson({
     system: getSystemPrompt({ name, role, plan, questionsAsked, started, followUpAllowed, afterFollowUp }),
     text: JSON.stringify(history),
     audio,
     schema: replySchema,
   });
+  const { feedback, text, followUp } = data;
   const isFollowUp = Boolean(followUp) && followUpAllowed;
   // No feedback without an answer to review, or while a follow-up is pending.
   const hasFeedback = questionsAsked > 0 && !isFollowUp;
-  return { feedback: hasFeedback ? (feedback ?? "").trim() : "", text, followUp: isFollowUp };
+  return { feedback: hasFeedback ? (feedback ?? "").trim() : "", text, followUp: isFollowUp, usage };
 }
 
+/** Returns `{ feedback, usage }`, where `feedback` is the per-question report. */
 export async function generateFeedback(history, planNames) {
-  return llm().generateJson({
+  const { data, usage } = await llm().generateJson({
     system: getFeedbackSystemPrompt(planNames),
     text: JSON.stringify(history),
     schema: feedbackSchema([...new Set(planNames)]),
   });
+  return { feedback: data, usage };
 }

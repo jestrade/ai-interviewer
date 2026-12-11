@@ -24,6 +24,9 @@ export const createOllamaClient = ({ baseUrl, model, fetchImpl = fetch }) => ({
       throw new Error(`Ollama request failed with ${response.status}: ${body}`);
     }
     const data = await response.json();
-    return JSON.parse(data.message.content);
+    return {
+      data: JSON.parse(data.message.content),
+      usage: { model, inputTokens: data.prompt_eval_count ?? 0, outputTokens: data.eval_count ?? 0, thinkingTokens: 0 },
+    };
   },
 });

@@ -26,6 +26,7 @@ export const COLLECTIONS = {
   sessions: "sessions",
   audits: "audits",
   invitations: "invitations",
+  llmUsage: "llmUsage",
 };
 
 export const AUDIT_REASONS = {
