@@ -156,6 +156,7 @@ Functions (`functions/.env`):
 | `OLLAMA_BASE_URL` | Ollama server URL (default `http://localhost:11434`) |
 | `OLLAMA_MODEL` | Ollama model name (default `llama3.1`) |
 | `OFFENSIVE_KEYWORDS` | Comma-separated words that end the interview |
+| `MONTHLY_INTERVIEW_LIMIT` | Interviews each invited user may start per calendar month, UTC (default `10`; `0` = unlimited; the admin is exempt). The count lives in `users/{email}.monthlyUsage`; past the limit `init` fails with `resource-exhausted` and the app shows the message |
 | `GEMINI_API_KEY` | **Secret** – set with `firebase functions:secrets:set` |
 
 Every LLM call adds its tokens to `llmUsage/{sessionId}` in Firestore (calls, input, output and thinking tokens, overall and per operation: `reply`, `feedback`) and logs them as `llm usage` in Cloud Logging. Unlike sessions, these documents do not expire, so the cost per interview can be measured from them.

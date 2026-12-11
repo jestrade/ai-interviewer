@@ -7,8 +7,9 @@ import {
   END_INTERVIEW_RESPONSES,
   INTERVIEW_STATUS,
 } from "./constants.js";
-import { getOffensiveKeywords } from "./config.js";
+import { getMonthlyInterviewLimit, getOffensiveKeywords } from "./config.js";
 import { createAuditRecord } from "./services/audit-service.js";
+import { reserveMonthlyInterview } from "./services/quota-service.js";
 import { recordLlmUsage } from "./services/usage-service.js";
 import {
   generateFeedback,
@@ -69,6 +70,7 @@ export const whoami = wrap("whoami", async (_data, request) => {
 export const init = wrap("init", async ({ role }, request) => {
   const { email, name, isAdmin } = await requireAccess(request);
   requireString(role, "role");
+  await reserveMonthlyInterview({ email, isAdmin, limit: getMonthlyInterviewLimit() });
   const sessionId = await Sessions.createSession(email, role);
   await recordInterviewAttempt({ email, name, role });
   await createAuditRecord({

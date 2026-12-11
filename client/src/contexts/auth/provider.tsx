@@ -23,6 +23,18 @@ const ROLE_KEY = "role";
 const isPermissionDenied = (error: unknown) =>
   (error as { code?: string })?.code === "functions/permission-denied";
 
+const isMonthlyLimitReached = (error: unknown) =>
+  (error as { code?: string })?.code === "functions/resource-exhausted";
+
+const rejectOverLimit = async (error: unknown) => {
+  await signOut(auth);
+  toast({
+    title: "Monthly limit reached",
+    description: (error as { message?: string })?.message ?? "You have used all your interviews for this month.",
+    variant: "destructive",
+  });
+};
+
 const rejectUninvited = async () => {
   await signOut(auth);
   toast({
@@ -62,7 +74,8 @@ const AuthProvider = ({ children }: { children: ReactNode }) => {
           isAdmin: access.isAdmin,
         });
       } catch (error) {
-        notifyError("Error restoring session:" + error);
+        if (isMonthlyLimitReached(error)) await rejectOverLimit(error);
+        else notifyError("Error restoring session:" + error);
       }
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -91,6 +104,7 @@ const AuthProvider = ({ children }: { children: ReactNode }) => {
         });
       } catch (error) {
         if (isPermissionDenied(error)) await rejectUninvited();
+        else if (isMonthlyLimitReached(error)) await rejectOverLimit(error);
         else notifyError("Error initializing interview:" + error);
       } finally {
         isSigningIn.current = false;

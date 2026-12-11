@@ -5,6 +5,9 @@ const GEMINI_MODEL = defineString("GEMINI_MODEL", { default: "gemini-2.5-flash" 
 // Thinking tokens are billed as output; 0 turns thinking off (not allowed on 2.5 Pro).
 const GEMINI_THINKING_BUDGET = defineInt("GEMINI_THINKING_BUDGET", { default: 0 });
 const OFFENSIVE_KEYWORDS = defineString("OFFENSIVE_KEYWORDS", { default: "" });
+// Interviews each invited user may start per calendar month (UTC); 0 = unlimited. Admins are exempt.
+const MONTHLY_INTERVIEW_LIMIT = defineInt("MONTHLY_INTERVIEW_LIMIT", { default: 10 });
+export const getMonthlyInterviewLimit = () => MONTHLY_INTERVIEW_LIMIT.value();
 
 export const REGION = "us-central1";
 export const SESSION_TTL_MS = 60 * 60 * 1000; // 1 hour
